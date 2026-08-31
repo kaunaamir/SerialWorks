@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SerialWorks — Barcode &amp; QR Label Generator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jsbarcode/3.12.3/JsBarcode.all.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode/1.5.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app">
+
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-mark"><svg viewBox="0 0 24 24" fill="none"><path d="M3 6h1v12H3zM6 6h2v12H6zM10 6h1v12h-1zM13 6h3v12h-3zM18 6h1v12h-1zM20 6h1v12h-1z" fill="#221200"/></svg></div>
+      <div class="brand-text"><div class="t1">SerialWorks</div><div class="t2">Label &amp; Serial Ops</div></div>
+    </div>
+    <nav class="nav" id="navList">
+      <div class="nav-item active" data-view="dashboard">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+        <span>Dashboard</span><span class="dot"></span>
+      </div>
+      <div class="nav-item" data-view="generate">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 8l4-4h9l5 5v3l-9 9-9-9V8z"/><circle cx="8" cy="8" r="1.4" fill="currentColor" stroke="none"/></svg>
+        <span>Generate</span><span class="dot"></span>
+      </div>
+      <div class="nav-item" data-view="history">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>
+        <span>History</span><span class="dot"></span>
+      </div>
+      <div class="nav-item" data-view="settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 13a7.9 7.9 0 000-2l2-1.5-2-3.4-2.4.8a8 8 0 00-1.8-1L14.8 3h-3.9l-.4 2.9a8 8 0 00-1.8 1l-2.4-.8-2 3.4L6.3 11a7.9 7.9 0 000 2l-2 1.6 2 3.4 2.4-.8a8 8 0 001.8 1l.4 2.9h3.9l.4-2.9a8 8 0 001.8-1l2.4.8 2-3.4-2-1.5z"/></svg>
+        <span>Settings</span><span class="dot"></span>
+      </div>
+    </nav>
+    <div class="sidebar-foot"><div class="row"><span>Next Serial</span><b id="sideNextSerial">—</b></div></div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <div class="menu-btn" id="menuBtn"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg></div>
+        <div><h1 id="pageTitle">Dashboard</h1><p id="pageSub">Overview of serialization activity</p></div>
+      </div>
+      <div class="btn-row" style="margin:0;">
+        <button class="btn btn-primary btn-sm" data-goto="generate">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+          New batch
+        </button>
+      </div>
+    </div>
+
+    <div class="content" id="contentRoot">
+
+      <section class="view active" id="view-dashboard">
+        <div class="grid grid-stats" id="statGrid" style="margin-bottom:20px;"></div>
+        <div class="grid grid-2">
+          <div class="card">
+            <div class="section-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19V5M4 19h16M8 19v-6M12 19V9M16 19v-4"/></svg>Generation activity — last 14 days</div>
+            <div class="chart-wrap" id="chartBars"></div>
+            <div class="chart-x" id="chartX"></div>
+          </div>
+          <div class="card">
+            <div class="section-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l2.5 2.5"/></svg>Recent sessions</div>
+            <div id="recentSessions"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="view" id="view-generate">
+        <div class="grid grid-2">
+          <div class="card">
+            <div class="section-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8l4-4h9l5 5v3l-9 9-9-9V8z"/></svg>Batch parameters</div>
+            <div id="validationSlot"></div>
+            <div class="row-2">
+              <div class="field"><label>Prefix</label><input class="input mono" id="fPrefix" maxlength="10" value="AAARAP"><div class="hint">Identifies organization / product line</div></div>
+              <div class="field"><label>Batch number (3-digit)</label><input class="input mono" id="fBatch" maxlength="3" value="001"></div>
+            </div>
+            <div class="row-2">
+              <div class="field"><label>Starting serial (7-digit)</label><input class="input mono" id="fStart" maxlength="7" value="0000001"></div>
+              <div class="field"><label>Quantity of labels</label><input class="input mono" id="fQty" type="number" min="1" max="5000" value="10"></div>
+            </div>
+            <div class="field">
+              <label>Label size</label>
+              <div class="chip-group" id="sizeChips">
+                <div class="chip" data-size="2x3">2 × 3 in</div>
+                <div class="chip" data-size="1x4">1 × 4 in</div>
+                <div class="chip" data-size="1x2">1 × 2 in</div>
+                <div class="chip" data-size="2x1">2 × 1 in</div>
+                <div class="chip" data-size="2x2">2 × 2 in</div>
+                <div class="chip" data-size="4x6">4 × 6 in</div>
+                <div class="chip" data-size="custom">Custom</div>
+              </div>
+            </div>
+            <div class="row-2" id="customSizeRow" style="display:none;">
+              <div class="field"><label>Width (in)</label><input class="input mono" id="fCustomW" type="number" step="0.1" min="0.5" value="2"></div>
+              <div class="field"><label>Height (in)</label><input class="input mono" id="fCustomH" type="number" step="0.1" min="0.5" value="3"></div>
+            </div>
+            <div class="field">
+              <label>QR code content</label>
+              <div class="chip-group" id="qrChips">
+                <div class="chip" data-qr="serial">Serial number only</div>
+                <div class="chip" data-qr="structured">Structured (JSON)</div>
+                <div class="chip" data-qr="template">Custom template</div>
+              </div>
+            </div>
+            <div class="field" id="qrTemplateRow" style="display:none;">
+              <label>Template</label>
+              <input class="input mono" id="fQrTemplate" value="{prefix}-{batch}-{serial}">
+              <div class="hint">Tokens: {serial} {prefix} {batch} {seq} {date}</div>
+            </div>
+            <div class="field"><label>Notes (optional, saved to history)</label><input class="input" id="fNotes" placeholder="e.g. Outbound freight — Dock 4"></div>
+            <div class="btn-row">
+              <button class="btn btn-primary" id="btnValidateGenerate">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg>
+                Validate &amp; generate PDF
+              </button>
+              <button class="btn btn-ghost" id="btnResetForm">Reset</button>
+            </div>
+            <div id="progressSlot"></div>
+          </div>
+
+          <div>
+            <div class="card">
+              <div class="section-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>Live preview</div>
+              <div class="preview-wrap">
+                <span class="corner-note">1:1 scale reference</span>
+                <div class="peel" id="peelWrap">
+                  <canvas id="previewCanvas" width="300" height="200"></canvas>
+                  <div class="peel-tag" id="peelTag">AAARAP0010000001</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" id="batchResultCard" style="display:none;margin-top:20px;">
+          <div class="pdf-hero">
+            <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/><path d="M9 15h6M9 18h4"/></svg></div>
+            <div class="txt">
+              <b>PDF generated &amp; downloaded</b>
+              <span id="batchResultSummary"></span>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-primary btn-sm" id="btnDownloadPdfAgain">Download PDF again</button>
+            <button class="btn btn-dark btn-sm" id="btnPrintBatch">Print batch</button>
+            <button class="btn btn-ghost btn-sm" id="btnExportCsv">Export CSV</button>
+          </div>
+          <div class="thumb-grid" id="thumbGrid"></div>
+        </div>
+      </section>
+
+      <section class="view" id="view-history">
+        <div class="card">
+          <div class="section-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>Generation history</div>
+          <div class="row-3" style="margin-bottom:4px;">
+            <div class="field"><label>Search</label><input class="input" id="histSearch" placeholder="Serial, prefix, batch, note…"></div>
+            <div class="field"><label>Filter by prefix</label><select class="select" id="histFilterPrefix"><option value="">All prefixes</option></select></div>
+            <div class="field"><label>Sort</label>
+              <select class="select" id="histSort">
+                <option value="ts_desc">Newest first</option>
+                <option value="ts_asc">Oldest first</option>
+                <option value="qty_desc">Quantity (high–low)</option>
+                <option value="qty_asc">Quantity (low–high)</option>
+              </select>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Date / time</th><th>Prefix</th><th>Batch</th><th>Start serial</th><th>End serial</th><th>Qty</th><th>Notes</th><th>Actions</th></tr></thead>
+              <tbody id="histBody"></tbody>
+            </table>
+          </div>
+          <div id="histEmpty" class="empty-state" style="display:none;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>
+            <div class="big">No sessions yet</div>
+            <div>Generate a batch to see it appear here.</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="view" id="view-settings">
+        <div class="card">
+          <div class="section-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/></svg>Defaults</div>
+          <div class="row-3">
+            <div class="field"><label>Default prefix</label><input class="input mono" id="sPrefix"></div>
+            <div class="field"><label>Default batch number</label><input class="input mono" id="sBatch" maxlength="3"></div>
+            <div class="field"><label>Units</label><select class="select" id="sUnit"><option value="in">Inches</option><option value="mm">Millimeters</option></select></div>
+          </div>
+          <div class="row-3">
+            <div class="field"><label>Company name</label><input class="input" id="sCompany" placeholder="e.g. Rapid Freight Co."></div>
+            <div class="field"><label>Company logo</label><input type="file" accept="image/*" class="input" id="sLogoFile"></div>
+            <div class="field"><label>&nbsp;</label><img id="sLogoPreview" class="logo-preview" style="display:none;"></div>
+          </div>
+          <div class="divider"></div>
+          <div class="section-title">Label dimensions</div>
+          <div class="row-3">
+            <div class="field"><label>Default label size</label>
+              <select class="select" id="sDefaultSize">
+                <option value="2x3">2 × 3 in</option>
+                <option value="1x4">1 × 4 in</option>
+                <option value="1x2">1 × 2 in</option>
+                <option value="2x1">2 × 1 in</option>
+                <option value="2x2">2 × 2 in</option>
+                <option value="4x6">4 × 6 in</option>
+                <option value="custom">Custom</option>
+              </select>
+            </div>
+            <div class="field"><label>Margin (in)</label><input class="input mono" id="sMargin" type="number" step="0.02" value="0.1"></div>
+            <div class="field"><label>Barcode height (% of label)</label><input class="input mono" id="sBarcodeH" type="number" min="10" max="60" value="34"></div>
+          </div>
+          <div class="divider"></div>
+          <div class="section-title">Typography &amp; content</div>
+          <div class="row-3">
+            <div class="field"><label>Serial text size (pt)</label><input class="input mono" id="sFontSerial" type="number" min="6" max="30" value="14"></div>
+            <div class="field"><label>Company text size (pt)</label><input class="input mono" id="sFontCompany" type="number" min="6" max="24" value="10"></div>
+            <div class="field"><label>Default QR content</label><select class="select" id="sQrMode"><option value="serial">Serial only</option><option value="structured">Structured JSON</option><option value="template">Custom template</option></select></div>
+          </div>
+          <div class="field"><label>QR template</label><input class="input mono" id="sQrTemplate" value="{prefix}-{batch}-{serial}"></div>
+          <div class="row-2">
+            <label class="toggle"><input type="checkbox" id="sShowHR" checked><span class="track"></span><span class="lbl">Show human-readable barcode text</span></label>
+            <label class="toggle"><input type="checkbox" id="sShowReg" checked><span class="track"></span><span class="lbl">Show print registration marks</span></label>
+          </div>
+          <div class="divider"></div>
+          <div class="section-title">Print &amp; PDF preferences</div>
+          <div class="row-3">
+            <div class="field"><label>Printer profile</label><select class="select" id="sPrintProfile"><option value="thermal">Thermal (one label per page)</option><option value="sheet">Sheet (grid layout)</option></select></div>
+            <div class="field"><label>Labels per row (sheet mode)</label><input class="input mono" id="sLabelsPerRow" type="number" min="1" max="10" value="3"></div>
+            <div class="field"><label>&nbsp;</label><label class="toggle"><input type="checkbox" id="sAutoCut" checked><span class="track"></span><span class="lbl">Auto-cut between labels</span></label></div>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-primary" id="btnSaveSettings">Save settings</button>
+            <button class="btn btn-ghost" id="btnResetSettings">Reset to defaults</button>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <h3 id="modalTitle">Confirm</h3>
+    <p id="modalBody"></p>
+    <div class="btn-row">
+      <button class="btn btn-ghost" id="modalCancel">Cancel</button>
+      <button class="btn btn-danger" id="modalConfirm">Delete</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-host" id="toastHost"></div>
+    <script src="app.js"></script>
+</body>
+</html>
